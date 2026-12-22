@@ -1,0 +1,23 @@
+<?php
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\MarketingController as M;
+use App\Http\Middleware\Peran;
+use Illuminate\Support\Facades\Route;
+
+Route::view('/login', 'login')->name('login')->middleware('guest');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::middleware(['auth', Peran::class.':marketing'])->group(function () {
+    Route::get('/', [M::class, 'dashboard'])->name('dashboard');
+    Route::get('/pelanggan', [M::class, 'pelanggan'])->name('pelanggan');
+    Route::post('/pelanggan', [M::class, 'simpanPelanggan']);
+    Route::put('/pelanggan/{id}', [M::class, 'ubahKategori'])->name('pelanggan.ubah');
+    Route::get('/pesanan', [M::class, 'pesanan'])->name('pesanan');
+    Route::get('/pesanan/baru', [M::class, 'form'])->name('pesanan.baru');
+    Route::post('/pesanan', [M::class, 'simpan'])->name('pesanan.simpan');
+    Route::get('/pesanan/{id}/ubah', [M::class, 'form'])->name('pesanan.ubah');
+    Route::put('/pesanan/{id}', [M::class, 'simpan'])->name('pesanan.perbarui');
+    Route::put('/pesanan/{id}/batal', [M::class, 'batal'])->name('pesanan.batal');
+    Route::get('/monitoring', [M::class, 'monitoring'])->name('monitoring');
+});
