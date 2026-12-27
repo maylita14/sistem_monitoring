@@ -9,7 +9,7 @@ class MarketingController extends Controller
     private function daftar()
     {
         return DB::table('pesanan as p')->join('pelanggan as c', 'c.id_pelanggan', '=', 'p.id_pelanggan')
-            ->select('p.*', 'c.nama', 'c.kategori')
+            ->select('p.*', 'c.nama', 'p.kategori')
             ->selectRaw("(select group_concat(concat(d.jumlah,'x ',pr.nama) separator ', ')
                 from detail_pesanan d join produk pr on pr.id_produk=d.id_produk
                 where d.id_pesanan=p.id_pesanan) as ringkas");
@@ -25,7 +25,7 @@ class MarketingController extends Controller
                 'Total pesanan' => DB::table('pesanan')->count(),
                 'Diproses' => DB::table('pesanan')->where('status', 'Diproses')->count(),
                 'Menunggu jadwal' => DB::table('pesanan')->where('status', 'Menunggu')->count(),
-                'Prioritas aktif' => $aktif()->where('c.kategori', 'Prioritas')->count(),
+                'Prioritas aktif' => $aktif()->where('p.kategori', 'Prioritas')->count(),
             ],
             'terbaru' => $this->daftar()->orderByDesc('p.dibuat_pada')->limit(5)->get(),
             'porsi' => DB::table('pesanan')->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
@@ -37,34 +37,82 @@ class MarketingController extends Controller
 
     public function pelanggan()
     {
-        return view('pelanggan', ['data' => DB::table('pelanggan')->orderBy('nama')->get()]);
+        return view('pelanggan', [
+            'data' => DB::table('pelanggan')->orderBy('nama')->get(),
+            'edit' => null,
+        ]);
     }
 
     public function simpanPelanggan(Request $r)
     {
         $data = $r->validate([
-            'nama' => 'required|max:100', 'alamat' => 'nullable|max:255',
-            'telepon' => 'nullable|max:20', 'kategori' => 'required|in:Prioritas,Reguler',
+            'nama' => 'required|string|max:100',
+            'alamat' => 'nullable|string|max:255',
+            'telepon' => 'nullable|string|max:20',
         ]);
-        DB::table('pelanggan')->insert($data + ['dibuat_oleh' => $r->user()->id_pengguna]);
-        return back()->with('ok', 'Customer disimpan.');
+
+        DB::table('pelanggan')->insert($data + [
+            'dibuat_oleh' => $r->user()->id_pengguna
+        ]);
+
+        return redirect()->route('pelanggan')
+            ->with('ok', 'Customer berhasil ditambahkan.');
     }
 
-    public function ubahKategori(Request $r, int $id)
+    public function editPelanggan(int $id)
     {
-        $data = $r->validate(['kategori' => 'required|in:Prioritas,Reguler']);
-        DB::table('pelanggan')->where('id_pelanggan', $id)->update($data);
-        return back()->with('ok', 'Kategori diperbarui.');
+        $customer = DB::table('pelanggan')
+            ->where('id_pelanggan', $id)
+            ->first();
+        abort_unless($customer, 404);
+
+        return view('pelanggan', [
+            'data' => DB::table('pelanggan')->orderBy('nama')->get(),
+            'edit' => $customer,
+        ]);
     }
 
+    public function updatePelanggan(Request $r, int $id)
+    {
+        $customer = DB::table('pelanggan')
+            ->where('id_pelanggan', $id)
+            ->first();
+        abort_unless($customer, 404);
+
+        $data = $r->validate([
+            'nama' => 'required|string|max:100',
+            'alamat' => 'nullable|string|max:255',
+            'telepon' => 'nullable|string|max:20',
+        ]);
+
+        DB::table('pelanggan')
+            ->where('id_pelanggan', $id)
+            ->update($data);
+
+        return redirect()->route('pelanggan')
+            ->with('ok', 'Data customer berhasil diperbarui.');
+    }
+    
     public function pesanan(Request $r)
     {
-        $q = $this->daftar()->orderByDesc('p.tanggal_pesanan');
-        if ($r->filled('kategori')) $q->where('c.kategori', $r->kategori);
+        $q = $this->daftar()
+        ->reorder()
+        ->orderByRaw("FIELD(p.kategori, 'Prioritas', 'Reguler')")
+        ->orderBy('p.tanggal_pengiriman', 'asc')
+        ->orderBy('p.dibuat_pada', 'asc')
+        ->orderBy('p.id_pesanan', 'asc');
+
+        if ($r->filled('kategori')) {
+        $q->where('p.kategori', $r->kategori);
+    }
+
         if ($r->filled('cari')) {
-            $q->where(fn ($w) => $w->where('p.nomor_pesanan', 'like', "%{$r->cari}%")
-                ->orWhere('c.nama', 'like', "%{$r->cari}%"));
-        }
+            $q->where(function ($w) use ($r) {
+                $w->where('p.nomor_pesanan', 'like', "%{$r->cari}%")
+              ->orWhere('c.nama', 'like', "%{$r->cari}%");
+        });
+    }
+
         return view('pesanan', ['data' => $q->get()]);
     }
 
@@ -102,6 +150,7 @@ class MarketingController extends Controller
             'id_pelanggan' => 'required|exists:pelanggan,id_pelanggan',
             'tanggal_pesanan' => 'required|date',
             'tanggal_pengiriman' => 'required|date|after_or_equal:tanggal_pesanan',
+            'kategori' => 'required|in:Prioritas,Reguler',
             'item' => 'required|array',
             'item.*.id_produk' => 'nullable|exists:produk,id_produk',
             'item.*.jumlah' => 'nullable|required_with:item.*.id_produk|integer|min:1',

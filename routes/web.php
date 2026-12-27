@@ -11,8 +11,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['auth', Peran::class.':marketing'])->group(function () {
     Route::get('/', [M::class, 'dashboard'])->name('dashboard');
     Route::get('/pelanggan', [M::class, 'pelanggan'])->name('pelanggan');
-    Route::post('/pelanggan', [M::class, 'simpanPelanggan']);
-    Route::put('/pelanggan/{id}', [M::class, 'ubahKategori'])->name('pelanggan.ubah');
+    Route::post('/pelanggan', [M::class, 'simpanPelanggan'])->name('pelanggan.simpan');
+    Route::get('/pelanggan/{id}/ubah', [M::class, 'editPelanggan'])->name('pelanggan.edit');
+    Route::put('/pelanggan/{id}', [M::class, 'updatePelanggan'])->name('pelanggan.update');
     Route::get('/pesanan', [M::class, 'pesanan'])->name('pesanan');
     Route::get('/pesanan/baru', [M::class, 'form'])->name('pesanan.baru');
     Route::post('/pesanan', [M::class, 'simpan'])->name('pesanan.simpan');
