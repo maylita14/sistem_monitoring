@@ -1,6 +1,7 @@
 <?php
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MarketingController as M;
+use App\Http\Controllers\PpicController as P;
 use App\Http\Middleware\Peran;
 use Illuminate\Support\Facades\Route;
 
@@ -21,4 +22,9 @@ Route::middleware(['auth', Peran::class.':marketing'])->group(function () {
     Route::put('/pesanan/{id}', [M::class, 'simpan'])->name('pesanan.perbarui');
     Route::put('/pesanan/{id}/batal', [M::class, 'batal'])->name('pesanan.batal');
     Route::get('/monitoring', [M::class, 'monitoring'])->name('monitoring');
+});
+
+Route::middleware(['auth', Peran::class.':ppic'])->prefix('ppic')->name('ppic.')->group(function () {
+    Route::get('/dashboard', [P::class, 'dashboard'])->name('dashboard');
+    Route::get('/antrean', [P::class, 'antrean'])->name('antrean');
 });
