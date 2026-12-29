@@ -2,6 +2,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MarketingController as M;
 use App\Http\Controllers\PpicController as P;
+use App\Http\Controllers\ProduksiController as PR;
 use App\Http\Middleware\Peran;
 use Illuminate\Support\Facades\Route;
 
@@ -27,4 +28,14 @@ Route::middleware(['auth', Peran::class.':marketing'])->group(function () {
 Route::middleware(['auth', Peran::class.':ppic'])->prefix('ppic')->name('ppic.')->group(function () {
     Route::get('/dashboard', [P::class, 'dashboard'])->name('dashboard');
     Route::get('/antrean', [P::class, 'antrean'])->name('antrean');
+    Route::put('/antrean/{id}/serahkan-spk', [P::class, 'serahkanSpk'])
+        ->name('serahkan-spk');
+});
+
+Route::middleware(['auth', Peran::class.':kepala_bagian'])
+    ->prefix('produksi')
+    ->name('produksi.')
+    ->group(function () {
+        Route::get('/dashboard', [PR::class, 'dashboard'])
+            ->name('dashboard');
 });

@@ -5,35 +5,115 @@ use Illuminate\Http\Request;
 class PpicController extends Controller
 {
     public function dashboard()
-    {
-        $total = DB::table('pesanan')->count();
-        $prioritas = DB::table('pesanan')
-            ->where('kategori', 'Prioritas')
-            ->whereNotIn('status', ['Selesai', 'Dibatalkan'])
-            ->count();
-        $reguler = DB::table('pesanan')
-            ->where('kategori', 'Reguler')
-            ->whereNotIn('status', ['Selesai', 'Dibatalkan'])
-            ->count();
-        $antrean = DB::table('v_antrean')->count();
-        return view('ppic.dashboard', compact(
-            'total',
-            'prioritas',
-            'reguler',
-            'antrean'
-        ));
-    }
+{
+    $total = DB::table('pesanan')->count();
+
+    $prioritas = DB::table('pesanan')
+        ->where('kategori', 'Prioritas')
+        ->whereNotIn('status', ['Selesai', 'Dibatalkan'])
+        ->count();
+
+    $reguler = DB::table('pesanan')
+        ->where('kategori', 'Reguler')
+        ->whereNotIn('status', ['Selesai', 'Dibatalkan'])
+        ->count();
+
+    $antrean = DB::table('v_antrean')->count();
+
+    // Jumlah pesanan aktif yang belum diserahkan SPK
+    $pesananBaru = DB::table('pesanan')
+        ->whereNull('spk_diserahkan_pada')
+        ->whereNotIn('status', ['Selesai', 'Dibatalkan'])
+        ->count();
+
+    // Query dasar untuk daftar pesanan
+    $dasar = DB::table('v_antrean as a')
+        ->join('pesanan as o', 'o.id_pesanan', '=', 'a.id_pesanan')
+        ->select(
+            'a.id_pesanan',
+            'a.nomor_pesanan',
+            'a.nama_pelanggan',
+            'a.kategori',
+            'a.tanggal_pengiriman',
+            'a.status',
+            'o.nomor_spk',
+            'o.spk_diserahkan_pada',
+            'o.keterangan_spk',
+            DB::raw("(
+                SELECT GROUP_CONCAT(
+                    CONCAT(pr.nama, ' (', d.jumlah, ')')
+                    SEPARATOR ', '
+                )
+                FROM detail_pesanan d
+                JOIN produk pr ON pr.id_produk = d.id_produk
+                WHERE d.id_pesanan = o.id_pesanan
+            ) as daftar_produk")
+        );
+
+    // Daftar pesanan baru, belum diserahkan SPK
+    $daftarPesananBaru = (clone $dasar)
+        ->whereNull('o.spk_diserahkan_pada')
+        ->orderByRaw("FIELD(a.kategori, 'Prioritas', 'Reguler')")
+        ->orderBy('a.tanggal_pengiriman', 'asc')
+        ->orderBy('a.id_pesanan', 'asc')
+        ->get();
+
+    // Daftar pesanan yang SPK-nya sudah diserahkan
+    $pesananSpk = (clone $dasar)
+        ->whereNotNull('o.spk_diserahkan_pada')
+        ->orderBy('o.spk_diserahkan_pada', 'desc')
+        ->get();
+
+    // Data kalender
+    $hari = \Carbon\Carbon::now();
+    $tandai = DB::table('pesanan')
+        ->whereNotIn('status', ['Selesai', 'Dibatalkan'])
+        ->whereMonth('tanggal_pengiriman', $hari->month)
+        ->whereYear('tanggal_pengiriman', $hari->year)
+        ->pluck('tanggal_pengiriman')
+        ->map(function ($tanggal) {
+            return \Carbon\Carbon::parse($tanggal)->toDateString();
+        })
+        ->toArray();
+
+    // Daftar pengiriman terdekat
+    $kirim = DB::table('pesanan as o')
+        ->join('pelanggan as c', 'c.id_pelanggan', '=', 'o.id_pelanggan')
+        ->select('o.tanggal_pengiriman', 'c.nama')
+        ->whereNotIn('o.status', ['Selesai', 'Dibatalkan'])
+        ->whereDate('o.tanggal_pengiriman', '>=', $hari->toDateString())
+        ->orderBy('o.tanggal_pengiriman', 'asc')
+        ->limit(5)
+        ->get();
+
+    return view('ppic.dashboard', compact(
+        'total',
+        'prioritas',
+        'reguler',
+        'antrean',
+        'pesananBaru',
+        'daftarPesananBaru',
+        'pesananSpk',
+        'hari',
+        'tandai',
+        'kirim'
+    ));
+}
 
 public function antrean(Request $r)
 {
-    $q = DB::table('v_antrean as a')
+        $q = DB::table('v_antrean as a')
+        ->join('pesanan as o', 'o.id_pesanan', '=', 'a.id_pesanan')
         ->leftJoin('detail_pesanan as d', 'd.id_pesanan', '=', 'a.id_pesanan')
         ->leftJoin('produk as pr', 'pr.id_produk', '=', 'd.id_produk')
         ->select(
-            'a.*',
-            'pr.nama as nama_produk',
-            'd.jumlah'
-        );
+         'a.*',
+        'pr.nama as nama_produk',
+        'd.jumlah',
+        'o.nomor_spk',
+        'o.spk_diserahkan_pada',
+        'o.keterangan_spk'
+    );
 
     if (in_array($r->kategori, ['Prioritas', 'Reguler'])) {
         $q->where('a.kategori', $r->kategori);
@@ -60,5 +140,23 @@ public function antrean(Request $r)
         'cari' => $r->cari
     ]);
 }
+public function serahkanSpk(Request $r, $id)
+{
+    $data = $r->validate([
+        'nomor_spk' => 'required|string|max:50',
+        'keterangan_spk' => 'nullable|string'
+    ]);
 
+    DB::table('pesanan')
+        ->where('id_pesanan', $id)
+        ->update([
+            'nomor_spk' => $data['nomor_spk'],
+            'spk_diserahkan_pada' => now(),
+            'keterangan_spk' => $data['keterangan_spk'] ?? null
+        ]);
+
+    return redirect()
+        ->route('ppic.antrean')
+        ->with('sukses', 'SPK berhasil dicatat sebagai sudah diserahkan kepada Kepala Regu Assembling.');
+}
 }
