@@ -140,23 +140,82 @@ public function antrean(Request $r)
         'cari' => $r->cari
     ]);
 }
+
+
+public function cetakSpk(Request $r, $id)
+{
+    $data = $r->validate([
+        'nomor_spk' => 'required|string|max:50'
+    ]);
+
+    $pesanan = DB::table('pesanan as p')
+        ->join('pelanggan as c', 'c.id_pelanggan', '=', 'p.id_pelanggan')
+        ->where('p.id_pesanan', $id)
+        ->select(
+            'p.id_pesanan',
+            'p.nomor_pesanan',
+            'p.tanggal_pesanan',
+            'p.tanggal_pengiriman',
+            'c.nama as nama_pelanggan'
+        )
+        ->first();
+
+    abort_unless($pesanan, 404);
+
+    // Simpan nomor SPK agar bisa digunakan saat konfirmasi penyerahan
+    DB::table('pesanan')
+        ->where('id_pesanan', $id)
+        ->update([
+            'nomor_spk' => $data['nomor_spk']
+        ]);
+
+    $detail = DB::table('detail_pesanan as dp')
+        ->join('produk as pr', 'pr.id_produk', '=', 'dp.id_produk')
+        ->where('dp.id_pesanan', $id)
+        ->select('pr.nama as nama_produk', 'dp.jumlah')
+        ->get();
+
+    $nomorSpk = $data['nomor_spk'];
+
+    return view('ppic.cetak-spk', compact(
+        'pesanan',
+        'detail',
+        'nomorSpk'
+    ));
+}
+
+
 public function serahkanSpk(Request $r, $id)
 {
     $data = $r->validate([
-        'nomor_spk' => 'required|string|max:50',
         'keterangan_spk' => 'nullable|string'
     ]);
+
+    $pesanan = DB::table('pesanan')
+        ->where('id_pesanan', $id)
+        ->first();
+
+    abort_unless($pesanan, 404);
+
+    if (!$pesanan->nomor_spk) {
+        return back()->withErrors(
+            'Cetak SPK terlebih dahulu sebelum melakukan konfirmasi penyerahan.'
+        );
+    }
 
     DB::table('pesanan')
         ->where('id_pesanan', $id)
         ->update([
-            'nomor_spk' => $data['nomor_spk'],
             'spk_diserahkan_pada' => now(),
             'keterangan_spk' => $data['keterangan_spk'] ?? null
         ]);
 
     return redirect()
         ->route('ppic.antrean')
-        ->with('sukses', 'SPK berhasil dicatat sebagai sudah diserahkan kepada Kepala Regu Assembling.');
+        ->with('sukses', 'Penyerahan SPK berhasil dikonfirmasi.');
+
+    return redirect()
+        ->route('ppic.antrean')
+        ->with('sukses', 'SPK berhasil diserahkan dan pekerjaan produksi berhasil dibuat.');
 }
 }

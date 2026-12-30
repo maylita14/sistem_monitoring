@@ -28,6 +28,8 @@ Route::middleware(['auth', Peran::class.':marketing'])->group(function () {
 Route::middleware(['auth', Peran::class.':ppic'])->prefix('ppic')->name('ppic.')->group(function () {
     Route::get('/dashboard', [P::class, 'dashboard'])->name('dashboard');
     Route::get('/antrean', [P::class, 'antrean'])->name('antrean');
+    Route::get('/antrean/{id}/cetak-spk', [P::class, 'cetakSpk'])
+    ->name('cetak-spk');
     Route::put('/antrean/{id}/serahkan-spk', [P::class, 'serahkanSpk'])
         ->name('serahkan-spk');
 });
@@ -38,4 +40,10 @@ Route::middleware(['auth', Peran::class.':kepala_bagian'])
     ->group(function () {
         Route::get('/dashboard', [PR::class, 'dashboard'])
             ->name('dashboard');
+    Route::put('/pekerjaan/{id}', [PR::class, 'update'])
+    ->name('pekerjaan.update');
+    Route::get('/pekerjaan', [PR::class, 'pekerjaan'])
+    ->name('pekerjaan');
+    Route::get('/riwayat', [PR::class, 'riwayat'])
+    ->name('riwayat');
 });

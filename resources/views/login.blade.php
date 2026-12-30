@@ -49,7 +49,7 @@ label{display:block;font-size:12px;font-weight:500;margin-bottom:6px}
             <img class="logo" src="{{ asset('images/logo.png') }}" alt="Futura German Technology">
             <div class="judul">
                 <h1>Setiap ruang berkelas berawal dari detail</h1>
-                <p>Masuk untuk mengelola katalog, pesanan, dan proyek furnitur Anda.</p>
+                <p>Pantau setiap pesanan, kendalikan prioritas, dan pastikan proses produksi berjalan terarah.</p>
             </div>
         </section>
 

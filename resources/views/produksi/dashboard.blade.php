@@ -1,11 +1,9 @@
-
 @extends('layout')
-
 @section('isi')
 
 <h1>Dashboard Kepala Regu Assembling</h1>
 <p>Monitoring pekerjaan produksi berdasarkan SPK dari PPIC.</p>
-
+{{-- RINGKASAN PEKERJAAN --}}
 <div class="kartu">
     <div class="angka">
         <div>
@@ -35,45 +33,156 @@
     </div>
 </div>
 
-<div class="kartu">
-    <h2>Daftar Pekerjaan Produksi</h2>
+{{-- KONTEN UTAMA --}}
+<div class="dua">
 
-    <div style="overflow-x:auto;">
-        <table>
-            <thead>
-                <tr>
-                    <th>No</th>
-                    <th>Nomor Pesanan</th>
-                    <th>Nomor SPK</th>
-                    <th>Customer</th>
-                    <th>Produk</th>
-                    <th>Jumlah</th>
-                    <th>Status</th>
-                    <th>Progres</th>
-                </tr>
-            </thead>
+    {{-- KOLOM KIRI --}}
+    <div>
 
-            <tbody>
-                @forelse($pekerjaan as $p)
-                    <tr>
-                        <td>{{ $loop->iteration }}</td>
-                        <td>{{ $p->nomor_pesanan }}</td>
-                        <td>{{ $p->nomor_spk }}</td>
-                        <td>{{ $p->nama_pelanggan }}</td>
-                        <td>{{ $p->nama_produk }}</td>
-                        <td>{{ $p->jumlah }}</td>
-                        <td>{{ $p->status }}</td>
-                        <td>{{ $p->progres }}%</td>
-                    </tr>
+        {{-- PEKERJAAN MENUNGGU --}}
+        <div class="kartu">
+            <h2>Pesanan Baru / Menunggu</h2>
+
+            @forelse($pekerjaan->where('status', 'Menunggu') as $p)
+                <div class="baris">
+                    <div>
+                        <b>{{ $p->nomor_pesanan }}</b>
+                        <br>
+                        {{ $p->nama_pelanggan }}
+                        <br>
+                        <small>{{ $p->nama_produk }} ({{ $p->jumlah }})</small>
+                    </div>
+                    <span class="tag">Menunggu</span>
+                </div>
+            @empty
+                <p>Tidak ada pekerjaan yang menunggu.</p>
+            @endforelse
+        </div>
+
+        {{-- PEKERJAAN BERJALAN DAN DITUNDA --}}
+        <div class="status-dua">
+
+            <div class="kartu">
+                <h2>Sedang Dikerjakan</h2>
+
+                @forelse($pekerjaan->where('status', 'Berjalan') as $p)
+                    <div class="baris">
+                        <div>
+                            <b>{{ $p->nomor_pesanan }}</b>
+                            <br>
+                            {{ $p->nama_pelanggan }}
+                            <br>
+                            <small>{{ $p->nama_produk }}</small>
+                        </div>
+                        <span class="tag">Berjalan</span>
+                    </div>
                 @empty
-                    <tr>
-                        <td colspan="8" style="text-align:center;">
-                            Belum ada pekerjaan produksi.
-                        </td>
-                    </tr>
+                    <p>Belum ada pekerjaan berjalan.</p>
                 @endforelse
-            </tbody>
-        </table>
+            </div>
+
+            <div class="kartu">
+                <h2>Ditunda</h2>
+
+                @forelse($pekerjaan->where('status', 'Ditunda') as $p)
+                    <div class="baris">
+                        <div>
+                            <b>{{ $p->nomor_pesanan }}</b>
+                            <br>
+                            {{ $p->nama_pelanggan }}
+                            <br>
+                            <small>{{ $p->nama_produk }}</small>
+                        </div>
+                        <span class="tag kuning">Ditunda</span>
+                    </div>
+                @empty
+                    <p>Tidak ada pekerjaan ditunda.</p>
+                @endforelse
+            </div>
+
+        </div>
+
+        {{-- PEKERJAAN SELESAI --}}
+        <div class="kartu">
+            <h2>Pekerjaan Selesai</h2>
+
+            @forelse($pekerjaan->where('status', 'Selesai') as $p)
+                <div class="baris">
+                    <div>
+                        <b>{{ $p->nomor_pesanan }}</b>
+                        <br>
+                        {{ $p->nama_pelanggan }}
+                        <br>
+                        <small>{{ $p->nama_produk }} ({{ $p->jumlah }})</small>
+                    </div>
+                    <span class="tag">Selesai</span>
+                </div>
+            @empty
+                <p>Belum ada pekerjaan yang selesai.</p>
+            @endforelse
+        </div>
+
+        <a href="{{ route('produksi.pekerjaan') }}" class="btn">
+            Lihat Semua Pekerjaan
+        </a>
+
+    </div>
+
+    {{-- KOLOM KANAN: KALENDER DAN PENGIRIMAN --}}
+    <div>
+
+        {{-- KALENDER --}}
+        <div class="kartu">
+            <h2>
+                Kalender Pengiriman
+                <br>
+                <small>{{ $hari->locale('id')->translatedFormat('F Y') }}</small>
+            </h2>
+
+            <div class="kal">
+                @foreach(['SN','SL','RB','KM','JM','SB','MG'] as $h)
+                    <b>{{ $h }}</b>
+                @endforeach
+
+                @for($i = 1; $i < $hari->copy()->startOfMonth()->dayOfWeekIso; $i++)
+                    <span></span>
+                @endfor
+
+                @for($d = 1; $d <= $hari->daysInMonth; $d++)
+                    @php
+                        $tanggal = $hari->copy()->day($d)->toDateString();
+                    @endphp
+
+                    <span class="{{ $d == $hari->day ? 'kini' : (in_array($tanggal, $tandai) ? 'kirim' : '') }}">
+                        {{ $d }}
+                    </span>
+                @endfor
+            </div>
+
+            <p style="margin-top:15px;font-size:12px;">
+                <span style="display:inline-block;background:#f5c400;width:10px;height:10px;border-radius:50%;"></span>
+                Tanggal pengiriman
+            </p>
+        </div>
+
+        {{-- PENGIRIMAN TERDEKAT --}}
+        <div class="kartu">
+            <h2>Pengiriman Terdekat</h2>
+
+            @forelse($kirim as $p)
+                <div class="baris">
+                    <div>
+                        <b>{{ \Carbon\Carbon::parse($p->tanggal_pengiriman)->format('d/m/Y') }}</b>
+                        <br>
+                        {{ $p->nama }}
+                        <br>
+                        <small>{{ $p->nomor_pesanan }}</small>
+                    </div>
+                </div>
+            @empty
+                <p>Belum ada pengiriman terdekat.</p>
+            @endforelse
+        </div>
     </div>
 </div>
 
