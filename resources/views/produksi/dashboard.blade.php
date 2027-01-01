@@ -4,6 +4,40 @@
 <h1>Dashboard Kepala Regu Assembling</h1>
 <p>Monitoring pekerjaan produksi berdasarkan SPK dari PPIC.</p>
 {{-- RINGKASAN PEKERJAAN --}}
+{{-- FILTER KATEGORI --}}
+<div class="kartu">
+    <h2>Filter Kategori Pesanan</h2>
+
+    <form method="GET"
+        action="{{ route('produksi.dashboard') }}"
+        style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+
+        <select name="kategori"
+            onchange="this.form.submit()"
+            style="min-width:200px;">
+
+            <option value="">Semua Kategori</option>
+
+            <option value="Prioritas"
+                {{ ($kategori ?? '') == 'Prioritas' ? 'selected' : '' }}>
+                Prioritas
+            </option>
+
+            <option value="Reguler"
+                {{ ($kategori ?? '') == 'Reguler' ? 'selected' : '' }}>
+                Reguler
+            </option>
+        </select>
+
+        <a href="{{ route('produksi.dashboard') }}"
+            class="btn"
+            style="background:#64748b;">
+            Reset Filter
+        </a>
+    </form>
+</div>
+
+{{-- RINGKASAN PEKERJAAN --}}
 <div class="kartu">
     <div class="angka">
         <div>
@@ -49,10 +83,24 @@
                         <b>{{ $p->nomor_pesanan }}</b>
                         <br>
                         {{ $p->nama_pelanggan }}
-                        <br>
-                        <small>{{ $p->nama_produk }} ({{ $p->jumlah }})</small>
+<br>
+<small>
+    <b class="{{ $p->kategori == 'Prioritas' ? 'prioritas' : 'reguler' }}">
+        {{ $p->kategori }}
+    </b>
+    |
+    Kirim: {{ \Carbon\Carbon::parse($p->tanggal_pengiriman)->format('d-m-Y') }}
+</small>
+<br>
+<small>{{ $p->nama_produk }} ({{ $p->jumlah }})</small>
                     </div>
-                    <span class="tag">Menunggu</span>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <span class="tag {{ $p->kategori == 'Prioritas' ? 'prioritas' : 'reguler' }}">
+        {{ $p->kategori }}
+    </span>
+
+    <span class="tag">Menunggu</span>
+</div>
                 </div>
             @empty
                 <p>Tidak ada pekerjaan yang menunggu.</p>
@@ -71,10 +119,23 @@
                             <b>{{ $p->nomor_pesanan }}</b>
                             <br>
                             {{ $p->nama_pelanggan }}
-                            <br>
-                            <small>{{ $p->nama_produk }}</small>
+<br>
+<small>
+    <b class="{{ $p->kategori == 'Prioritas' ? 'prioritas' : 'reguler' }}">
+        {{ $p->kategori }}
+    </b>
+    |
+    Kirim: {{ \Carbon\Carbon::parse($p->tanggal_pengiriman)->format('d-m-Y') }}
+</small>
+<br>
+<small>{{ $p->nama_produk }} ({{ $p->jumlah }})</small>
                         </div>
-                        <span class="tag">Berjalan</span>
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <span class="tag {{ $p->kategori == 'Prioritas' ? 'prioritas' : 'reguler' }}">
+        {{ $p->kategori }}
+    </span>
+    <span class="tag">Berjalan</span>
+</div>
                     </div>
                 @empty
                     <p>Belum ada pekerjaan berjalan.</p>
@@ -90,10 +151,23 @@
                             <b>{{ $p->nomor_pesanan }}</b>
                             <br>
                             {{ $p->nama_pelanggan }}
-                            <br>
-                            <small>{{ $p->nama_produk }}</small>
+<br>
+<small>
+    <b class="{{ $p->kategori == 'Prioritas' ? 'prioritas' : 'reguler' }}">
+        {{ $p->kategori }}
+    </b>
+    |
+    Kirim: {{ \Carbon\Carbon::parse($p->tanggal_pengiriman)->format('d-m-Y') }}
+</small>
+<br>
+<small>{{ $p->nama_produk }} ({{ $p->jumlah }})</small>
                         </div>
-                        <span class="tag kuning">Ditunda</span>
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <span class="tag {{ $p->kategori == 'Prioritas' ? 'prioritas' : 'reguler' }}">
+        {{ $p->kategori }}
+    </span>
+    <span class="tag kuning">Ditunda</span>
+</div>
                     </div>
                 @empty
                     <p>Tidak ada pekerjaan ditunda.</p>
@@ -112,10 +186,23 @@
                         <b>{{ $p->nomor_pesanan }}</b>
                         <br>
                         {{ $p->nama_pelanggan }}
-                        <br>
-                        <small>{{ $p->nama_produk }} ({{ $p->jumlah }})</small>
+<br>
+<small>
+    <b class="{{ $p->kategori == 'Prioritas' ? 'prioritas' : 'reguler' }}">
+        {{ $p->kategori }}
+    </b>
+    |
+    Kirim: {{ \Carbon\Carbon::parse($p->tanggal_pengiriman)->format('d-m-Y') }}
+</small>
+<br>
+<small>{{ $p->nama_produk }} ({{ $p->jumlah }})</small>
                     </div>
-                    <span class="tag">Selesai</span>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <span class="tag {{ $p->kategori == 'Prioritas' ? 'prioritas' : 'reguler' }}">
+        {{ $p->kategori }}
+    </span>
+    <span class="tag">Selesai</span>
+</div>
                 </div>
             @empty
                 <p>Belum ada pekerjaan yang selesai.</p>

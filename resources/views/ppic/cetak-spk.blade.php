@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -21,6 +22,7 @@
         .kop h2 {
             margin: 0;
             color: #002046;
+            font-size: 22px;
         }
 
         .kop p {
@@ -59,14 +61,31 @@
             background: #e8edf5;
         }
 
+        .catatan {
+            margin-top: 25px;
+        }
+
+        .ttd-wrap {
+            display: flex;
+            justify-content: flex-end;
+            gap: 65px;
+            margin-top: 65px;
+            page-break-inside: avoid;
+        }
+
         .ttd {
-            width: 250px;
-            margin: 55px 0 0 auto;
+            width: 210px;
             text-align: center;
         }
 
-        .catatan {
-            margin-top: 25px;
+        .ttd .jabatan {
+            font-weight: bold;
+        }
+
+        .ttd .nama {
+            margin-top: 65px;
+            border-top: 1px solid #111;
+            padding-top: 6px;
         }
 
         .aksi {
@@ -167,14 +186,24 @@
 
 <div class="catatan">
     <strong>Catatan:</strong>
-    <p>Produksi dilaksanakan berdasarkan rincian pesanan dan target pengiriman yang telah ditentukan.</p>
+    <p>
+        Produksi dilaksanakan berdasarkan rincian pesanan dan target
+        pengiriman yang telah ditentukan.
+    </p>
 </div>
 
-<div class="ttd">
-    <p>Mengetahui,</p>
-    <p>PPIC</p>
-    <br><br><br>
-    <p>( ____________________ )</p>
+<div class="ttd-wrap">
+    <div class="ttd">
+        <p>Mengetahui,</p>
+        <p class="jabatan">PPIC</p>
+        <div class="nama">( ____________________ )</div>
+    </div>
+
+    <div class="ttd">
+        <p>Menyetujui,</p>
+        <p class="jabatan">Kepala Regu Assembling</p>
+        <div class="nama">( ____________________ )</div>
+    </div>
 </div>
 </body>
 </html>

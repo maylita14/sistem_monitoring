@@ -330,6 +330,19 @@ aside .tombol-keluar:hover {
     background: #fff;
     color: #002046;
 }
+
+/* Label kategori pesanan */
+.tag.prioritas {
+    background: #fff1b8;
+    color: #946200;
+    border: 1px solid #f5c400;
+}
+
+.tag.reguler {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #93c5fd;
+}
 </style>
 </head>
 

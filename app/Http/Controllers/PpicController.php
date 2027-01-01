@@ -203,19 +203,32 @@ public function serahkanSpk(Request $r, $id)
         );
     }
 
-    DB::table('pesanan')
-        ->where('id_pesanan', $id)
-        ->update([
-            'spk_diserahkan_pada' => now(),
-            'keterangan_spk' => $data['keterangan_spk'] ?? null
-        ]);
+    DB::transaction(function () use ($id, $data) {
+
+        // Catat waktu penyerahan SPK
+        DB::table('pesanan')
+            ->where('id_pesanan', $id)
+            ->update([
+                'spk_diserahkan_pada' => now(),
+                'keterangan_spk' => $data['keterangan_spk'] ?? null
+            ]);
+
+        // Buat pekerjaan untuk seluruh produk dalam pesanan
+        $detail = DB::table('detail_pesanan')
+            ->where('id_pesanan', $id)
+            ->get();
+
+        foreach ($detail as $item) {
+            DB::table('pekerjaan_produksi')->insertOrIgnore([
+                'id_detail_pesanan' => $item->id_detail_pesanan,
+                'status' => 'Menunggu',
+                'progres' => 0
+            ]);
+        }
+    });
 
     return redirect()
         ->route('ppic.antrean')
-        ->with('sukses', 'Penyerahan SPK berhasil dikonfirmasi.');
-
-    return redirect()
-        ->route('ppic.antrean')
-        ->with('sukses', 'SPK berhasil diserahkan dan pekerjaan produksi berhasil dibuat.');
+        ->with('sukses', 'SPK berhasil diserahkan dan seluruh pekerjaan produksi telah diteruskan kepada Kepala Regu Assembling.');
 }
 }

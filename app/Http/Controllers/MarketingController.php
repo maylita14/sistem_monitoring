@@ -8,11 +8,58 @@ class MarketingController extends Controller
 {
     private function daftar()
     {
-        return DB::table('pesanan as p')->join('pelanggan as c', 'c.id_pelanggan', '=', 'p.id_pelanggan')
-            ->select('p.*', 'c.nama', 'p.kategori')
-            ->selectRaw("(select group_concat(concat(d.jumlah,'x ',pr.nama) separator ', ')
-                from detail_pesanan d join produk pr on pr.id_produk=d.id_produk
-                where d.id_pesanan=p.id_pesanan) as ringkas");
+        return DB::table('pesanan as p')
+    ->join('pelanggan as c', 'c.id_pelanggan', '=', 'p.id_pelanggan')
+    ->select('p.*', 'c.nama', 'p.kategori')
+    ->selectRaw("(select group_concat(concat(d.jumlah,'x ',pr.nama) separator ', ')
+        from detail_pesanan d
+        join produk pr on pr.id_produk = d.id_produk
+        where d.id_pesanan = p.id_pesanan) as ringkas")
+    ->selectRaw("
+        CASE
+            WHEN p.status = 'Dibatalkan' THEN 'Dibatalkan'
+            WHEN EXISTS (
+                SELECT 1
+                FROM pekerjaan_produksi pp
+                JOIN detail_pesanan dp
+                    ON dp.id_detail_pesanan = pp.id_detail_pesanan
+                WHERE dp.id_pesanan = p.id_pesanan
+            )
+            AND NOT EXISTS (
+                SELECT 1
+                FROM pekerjaan_produksi pp
+                JOIN detail_pesanan dp
+                    ON dp.id_detail_pesanan = pp.id_detail_pesanan
+                WHERE dp.id_pesanan = p.id_pesanan
+                AND pp.status != 'Selesai'
+            ) THEN 'Selesai'
+            WHEN EXISTS (
+                SELECT 1
+                FROM pekerjaan_produksi pp
+                JOIN detail_pesanan dp
+                    ON dp.id_detail_pesanan = pp.id_detail_pesanan
+                WHERE dp.id_pesanan = p.id_pesanan
+                AND pp.status = 'Berjalan'
+            ) THEN 'Berjalan'
+            WHEN EXISTS (
+                SELECT 1
+                FROM pekerjaan_produksi pp
+                JOIN detail_pesanan dp
+                    ON dp.id_detail_pesanan = pp.id_detail_pesanan
+                WHERE dp.id_pesanan = p.id_pesanan
+                AND pp.status = 'Ditunda'
+            ) THEN 'Ditunda'
+            WHEN EXISTS (
+                SELECT 1
+                FROM pekerjaan_produksi pp
+                JOIN detail_pesanan dp
+                    ON dp.id_detail_pesanan = pp.id_detail_pesanan
+                WHERE dp.id_pesanan = p.id_pesanan
+            ) THEN 'Menunggu'
+            WHEN p.spk_diserahkan_pada IS NOT NULL THEN 'Diserahkan SPK'
+            ELSE p.status
+        END AS status_monitoring
+    ");
     }
 
     public function dashboard()
@@ -116,17 +163,67 @@ class MarketingController extends Controller
         return view('pesanan', ['data' => $q->get()]);
     }
 
-    public function monitoring(Request $r)
-    {
-        $q = $this->daftar()->orderBy('p.tanggal_pengiriman');
-        if ($r->filled('status')) $q->where('p.status', $r->status);
-        return view('monitoring', ['data' => $q->get()]);
+    
+public function monitoring(Request $r)
+{
+    $q = DB::table('pesanan as p')
+        ->join('pelanggan as c', 'c.id_pelanggan', '=', 'p.id_pelanggan')
+        ->leftJoin('detail_pesanan as dp', 'dp.id_pesanan', '=', 'p.id_pesanan')
+        ->leftJoin('produk as pr', 'pr.id_produk', '=', 'dp.id_produk')
+        ->leftJoin('pekerjaan_produksi as pp', 'pp.id_detail_pesanan', '=', 'dp.id_detail_pesanan')
+        ->select(
+            'p.id_pesanan',
+            'p.nomor_pesanan',
+            'p.nomor_spk',
+            'p.kategori',
+            'p.tanggal_pengiriman',
+            'p.spk_diserahkan_pada',
+            'p.status as status_pesanan',
+            'c.nama',
+            'pr.nama as nama_produk',
+            'dp.jumlah',
+            'pp.status as status_produksi'
+        );
+
+    $q->selectRaw("
+        CASE
+            WHEN p.status = 'Dibatalkan' THEN 'Dibatalkan'
+            WHEN pp.status IS NOT NULL THEN pp.status
+            WHEN p.spk_diserahkan_pada IS NOT NULL THEN 'Diserahkan SPK'
+            ELSE 'Menunggu'
+        END as status_monitoring
+    ");
+
+    if ($r->filled('status')) {
+        $q->whereRaw("
+            CASE
+                WHEN p.status = 'Dibatalkan' THEN 'Dibatalkan'
+                WHEN pp.status IS NOT NULL THEN pp.status
+                WHEN p.spk_diserahkan_pada IS NOT NULL THEN 'Diserahkan SPK'
+                ELSE 'Menunggu'
+            END = ?
+        ", [$r->status]);
     }
+
+    $data = $q
+        ->orderByRaw("FIELD(p.kategori, 'Prioritas', 'Reguler')")
+        ->orderBy('p.tanggal_pengiriman')
+        ->orderBy('p.id_pesanan')
+        ->orderBy('dp.id_detail_pesanan')
+        ->get();
+
+    return view('monitoring', compact('data'));
+}
 
     private function bisaDiubah(int $id)
     {
         $p = DB::table('pesanan')->where('id_pesanan', $id)->lockForUpdate()->first();
         abort_unless($p, 404);
+        abort_if(
+    $p->spk_diserahkan_pada !== null,
+    403,
+    'Pesanan sudah diserahkan SPK dan tidak dapat diubah atau dibatalkan.'
+);
         $terjadwal = DB::table('detail_jadwal as j')
             ->join('detail_pesanan as d', 'd.id_detail_pesanan', '=', 'j.id_detail_pesanan')
             ->where('d.id_pesanan', $id)->exists();
